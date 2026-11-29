@@ -1,0 +1,13 @@
+/build/
+/dist/
+# makepkg's working folders next to the PKGBUILD
+/src/
+/pkg/
+/packaging/arch/src/
+/packaging/arch/pkg/
+/packaging/arch/*.tar.gz
+*.pkg.tar.*
+*.AppImage
+
+# Rust build output (can grow to many GB; `cargo clean` after work)
+target/

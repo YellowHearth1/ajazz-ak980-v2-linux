@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - name: dinit, so that the tests check the service descriptions with dinit's own checker
+        run: sudo apt-get update && sudo apt-get install -y dinit || echo "no dinit package here; those tests are skipped"
+      - name: Formatting
+        run: cargo fmt --all --check
+      - name: Tests
+        run: cargo test --workspace --locked
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  arch-package:
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the package from this commit, as git clone + makepkg -si would
+        shell: bash
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git
+          # What makepkg -s installs first: the dependencies the PKGBUILD names
+          . ./PKGBUILD
+          pacman -S --noconfirm --needed "${depends[@]}" "${makedepends[@]}"
+          useradd -m builder
+          chown -R builder .
+          su builder -c "makepkg --noconfirm -f"
+          ls -l *.pkg.tar.zst
+          test "$(ls *.pkg.tar.zst | wc -l)" -eq 1

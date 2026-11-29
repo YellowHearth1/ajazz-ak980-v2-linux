@@ -1,0 +1,6 @@
+# `cargo fmt --all` before every commit; CI runs `cargo fmt --all --check`.
+#
+# The code keeps short struct literals, calls and chains on one line where they fit (tables of keys,
+# effects and colours read better that way), so the small-item heuristics use the whole width.
+max_width = 100
+use_small_heuristics = "Max"

@@ -1,0 +1,71 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  appimage:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build the AppImage
+        run: |
+          sudo apt-get update && sudo apt-get install -y librsvg2-bin
+          packaging/appimage/build.sh
+      - name: Source archive
+        run: make dist
+      - name: Release notes from CHANGELOG.md
+        id: notes
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v v="$v" '$1 == "##" && $2 == v {on = 1; next} $1 == "##" {on = 0} on' CHANGELOG.md > notes.md
+          test -s notes.md
+          # Every release says how to install it
+          sed "s/@VERSION@/$v/g" packaging/release-install.md >> notes.md
+          # A heading such as "## 0.0.2 — 2026-12-01 (pre-release)" publishes a pre-release
+          if grep -E "^## $v .*pre-release" CHANGELOG.md; then echo "pre=true" >> "$GITHUB_OUTPUT"; else echo "pre=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Publish
+        uses: softprops/action-gh-release@v3
+        with:
+          name: Ajazz AK980 V2 | Software for Linux ${{ github.ref_name }}
+          body_path: notes.md
+          prerelease: ${{ steps.notes.outputs.pre == 'true' }}
+          files: |
+            dist/*.AppImage
+            dist/*.tar.gz
+
+  # The package for Arch, Artix and derivatives, installed with `pacman -U`
+  arch-package:
+    needs: appimage
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the package from the tagged commit, as git clone + makepkg -si would
+        shell: bash
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git github-cli
+          # What makepkg -s installs first: the dependencies the PKGBUILD names
+          . ./PKGBUILD
+          pacman -S --noconfirm --needed "${depends[@]}" "${makedepends[@]}"
+          useradd -m builder
+          chown -R builder .
+          su builder -c "makepkg --noconfirm -f"
+          ls -l *.pkg.tar.zst
+          test "$(ls *.pkg.tar.zst | wc -l)" -eq 1
+      - name: Attach it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # GitHub turns the colon of the epoch into a dot (1:0.0.1 would read as 1.0.0.1); pacman reads
+        # the version from inside the package, so the file goes up without the epoch in its name
+        run: |
+          for f in *.pkg.tar.zst; do
+            n="$(printf '%s\n' "$f" | sed -E 's/-[0-9]+:/-/')"
+            [ "$n" = "$f" ] || mv "$f" "$n"
+          done
+          gh release upload "$GITHUB_REF_NAME" *.pkg.tar.zst --clobber --repo "$GITHUB_REPOSITORY"
