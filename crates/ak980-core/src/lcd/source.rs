@@ -203,7 +203,7 @@ impl Source {
     /// it is at that moment.
     pub fn render_frame(&self, picked: &[(usize, u32)], k: usize, o: &RenderOptions) -> RgbImage {
         let progress =
-            (o.text_scroll.is_some() && picked.len() > 1).then(|| k as f32 / picked.len() as f32);
+            (o.text_scroll.is_some() && picked.len() > 1).then_some(k as f32 / picked.len() as f32);
         render_at(&self.frames[picked[k].0].0, o, progress)
     }
 
