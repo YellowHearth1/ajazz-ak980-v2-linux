@@ -1,5 +1,6 @@
 <p align="center">
-  <a href="https://standforukraine.com/"><img src="docs/img/support-ukraine.jpeg" alt="Support Ukraine" width="520"></a>
+  <a href="https://standforukraine.com/"><img src="docs/img/stand-with-ukraine.webp" alt="Stand with Ukraine" width="520"></a><br>
+  <sub>Drawing by <a href="https://buffyhunter21.neocities.org/">BuffyHunter21</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, scaled down</sub>
 </p>
 
 <p align="center">
@@ -42,7 +43,7 @@
 > **This software was written entirely by artificial intelligence.**
 > All of its code and documentation were written by [Claude](https://claude.com/product/claude-code),
 > a large language model made by [Anthropic](https://www.anthropic.com), at the request of the
-> repository owner. Models used: **Claude Opus 5.5 (claude-opus-5-5)**.
+> repository owner. Models used: **Claude Opus 5.5 (claude-opus-5-5)**, **Claude Opus 5.6 (claude-opus-5-6)**.
 > Nobody has independently reviewed the code or audited it for security. Use it at your own risk
 > and expect mistakes.
 
